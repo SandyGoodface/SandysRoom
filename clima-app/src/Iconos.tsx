@@ -3,7 +3,7 @@ import { describir, tipoDe } from './clima'
 import type { AvisoId } from './ropa'
 
 // Íconos originales en un lienzo de 32 × 32.
-const trazo = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+const trazo = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 const Sol = () => (
   // Sol de ocho puntas: dos cuadros redondeados que se cruzan.

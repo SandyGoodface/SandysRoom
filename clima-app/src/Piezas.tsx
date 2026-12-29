@@ -79,7 +79,7 @@ export function Datos({ horas, sol }: { horas: Hora[]; sol?: { amanecer: string;
   return (
     <dl className="datos">
       <div><dt><Icono id="paraguas" />Lluvia</dt><dd>{redondear(max((h) => h.lluvia))} %<span>{milimetros(suma((h) => h.mm))}</span></dd></div>
-      <div><dt><Icono id="viento" />Viento</dt><dd>{redondear(max((h) => h.viento))} km/h<span>Rachas de {redondear(Math.max(max((h) => h.rachas), max((h) => h.viento)))} km/h</span></dd></div>
+      <div><dt><Icono id="viento" />Viento</dt><dd>{redondear(max((h) => h.viento))} km/h<span>Rachas de {redondear(Math.max(max((h) => h.rachas), max((h) => h.viento)))}</span></dd></div>
       <div><dt><Icono id="gota" />Humedad</dt><dd>{redondear(suma((h) => h.humedad) / horas.length)} %{horas.length > 1 && <span>Promedio</span>}</dd></div>
       <div><dt><Icono id="uv" />Índice UV</dt><dd>{uv}<span>{nivelUV(uv)}</span></dd></div>
       {sol && <div><dt><Icono id="amanecer" />Amanecer</dt><dd>{horaExacta(sol.amanecer)}</dd></div>}
