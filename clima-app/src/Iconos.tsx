@@ -71,6 +71,13 @@ const DIBUJOS = {
   lentes: <><path d="M3 12 H29" /><path d="M5 12 Q5 21 10 21 Q14.5 21 14.5 12 M17.5 12 Q17.5 21 22 21 Q27 21 27 12" /></>,
   agua: <path d="M16 4 Q25 15 25 20 A9 9 0 0 1 7 20 Q7 15 16 4Z M12 20 A4 4 0 0 0 16 24" />,
   viento: <path d="M4 12 H19 A3.5 3.5 0 1 0 15.5 8.5 M4 18 H25 A3.5 3.5 0 1 1 21.5 21.5 M4 24 H13" />,
+  gota: <path d="M16 4 Q25 15 25 20 A9 9 0 0 1 7 20 Q7 15 16 4Z" />,
+  tela: <path d="M6 7 Q16 12 26 7 V25 Q16 30 6 25Z M11 13 V23 M16 14 V24 M21 13 V23" />,
+  termometro: <path d="M13 18 V8 A3 3 0 0 1 19 8 V18 A6 6 0 1 1 13 18Z M16 13 V22" />,
+  uv: <><circle cx="16" cy="16" r="5" /><path d="M16 4 V6 M16 26 V28 M4 16 H6 M26 16 H28 M7.5 7.5 L9 9 M23 23 L24.5 24.5 M24.5 7.5 L23 9 M9 23 L7.5 24.5" /></>,
+  amanecer: <path d="M4 25 H28 M9 20 A7 7 0 0 1 23 20 M16 10 V4 M12.5 7 L16 3.5 L19.5 7 M4.5 14 L6.5 15.5 M27.5 14 L25.5 15.5" />,
+  atardecer: <path d="M4 25 H28 M9 20 A7 7 0 0 1 23 20 M16 3.5 V9.5 M12.5 6.5 L16 10 L19.5 6.5 M4.5 14 L6.5 15.5 M27.5 14 L25.5 15.5" />,
+  volver: <path d="M19 7 L10 16 L19 25" />,
   botas: <path d="M10 5 H18 V16 L26 19.5 Q28 21 28 25 H10Z M10 21 H16 M10 10 H18" />,
 } satisfies Record<AvisoId | string, ReactNode>
 

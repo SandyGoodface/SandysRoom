@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { interpretar, luz, type Crudo } from './clima'
 import { crudo } from './datosPrueba'
-import { vestir } from './ropa'
+import { vestir, vestirDia, vestirHora } from './ropa'
 
 const en = (d: Crudo, hora = '12:10') => interpretar(d, Date.parse(`2026-01-10T${hora}Z`))!
 const con = (o: Parameters<typeof crudo>[0]) => vestir(en(crudo(o)))
@@ -51,6 +51,39 @@ describe('ropa según la sensación térmica', () => {
     const d = crudo({ temp: 20 })
     d.hourly.apparent_temperature[21] = 13
     expect(vestir(en(d)).avisos).toEqual([{ id: 'capa', titulo: 'Un suéter', detalle: 'A las 9 pm se sentirán 13°' }])
+  })
+})
+
+describe('ropa de una hora o un día', () => {
+  it('la hora usa solo sus propias condiciones', () => {
+    const d = crudo({ temp: 20 })
+    d.hourly.apparent_temperature[18] = 9
+    d.hourly.precipitation_probability[18] = 60
+    d.hourly.wind_gusts_10m[18] = 50
+    const p = en(d)
+    const a = vestirHora(p.horas[6]!)
+    expect(a.prendas).toEqual(['playera', 'sueter', 'chamarra', 'pantalon', 'paraguas'])
+    expect(a.avisos.map((x) => x.titulo)).toEqual(['Paraguas', 'Impermeable'])
+    expect(a.avisos[0]!.detalle).toBe('60 % de lluvia')
+    expect(vestirHora(p.horas[5]!)).toMatchObject({ prendas: ['playera', 'capaLigera', 'pantalon'], avisos: [] })
+  })
+
+  it('el día junta sus 24 horas y dice cuándo', () => {
+    const d = crudo({ temp: 24 })
+    d.hourly.precipitation_probability[24 + 17] = 70
+    d.hourly.apparent_temperature[24 + 22] = 14
+    d.hourly.apparent_temperature[24 + 3] = 1 // de madrugada: no cuenta
+    const dia = en(d).dias[1]!
+    expect(dia.horas).toHaveLength(24)
+    expect(vestirDia(dia).avisos.map((x) => x.detalle)).toEqual(['70 % de lluvia hacia las 5 pm', 'A las 10 pm se sentirán 14°'])
+  })
+
+  it('hoy solo cuenta lo que queda', () => {
+    const d = crudo()
+    d.hourly.precipitation_probability[5] = 90
+    const hoy = en(d).dias[0]!
+    expect(hoy.lluvia).toBe(0)
+    expect(hoy.horas).toHaveLength(12)
   })
 })
 

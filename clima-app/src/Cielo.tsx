@@ -356,8 +356,12 @@ export function Cielo({ escena }: { escena: Escena }) {
   }, [a])
 
   return (
+    <>
     <div className="cielo" style={{ background: `linear-gradient(${a}, ${b} 52%, ${c})` }} aria-hidden="true">
       <canvas ref={lienzo} key={`${tipo}-${momento}`} />
     </div>
+    {/* Safari toma de aquí el color de su barra inferior. */}
+    <div className="pie-cielo" style={{ backgroundColor: c }} aria-hidden="true" />
+    </>
   )
 }

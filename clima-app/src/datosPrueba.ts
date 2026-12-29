@@ -13,7 +13,8 @@ export function crudo(o: { temp?: number; lluvia?: number; codigo?: number; hora
     hourly: {
       time, temperature_2m: lleno(temp), apparent_temperature: lleno(temp), precipitation_probability: lleno(lluvia),
       weather_code: lleno(codigo), is_day: time.map((t) => (+t.slice(11, 13) >= 7 && +t.slice(11, 13) < 18 ? 1 : 0)),
-      uv_index: lleno(uv), wind_speed_10m: lleno(5),
+      uv_index: lleno(uv), wind_speed_10m: lleno(5), wind_gusts_10m: lleno(9),
+      relative_humidity_2m: lleno(40), precipitation: lleno(0),
     },
     daily: {
       time: fechas, weather_code: dias(codigo), temperature_2m_max: dias(temp + 4), temperature_2m_min: dias(temp - 4),

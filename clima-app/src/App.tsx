@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Buscador } from './Buscador'
 import { Cielo, type Escena } from './Cielo'
 import {
-  describir, horaCorta, interpretar, luz, nombreDia, pedirPronostico, redondear, tipoDe,
+  describir, interpretar, luz, nombreDia, pedirPronostico, redondear, tipoDe,
   type Ciudad, type Crudo, type Pronostico,
 } from './clima'
+import { Capas, Detalle, horasDesdeAhora, Recomendacion, TiraHoras, type Abierto } from './Detalle'
 import { Icono, IconoClima } from './Iconos'
 import { Prenda } from './Prenda'
-import { LLUVIA_PARAGUAS, NIVELES, nivelDe, PRENDAS, vestir, type Conjunto } from './ropa'
+import { NIVELES, nivelDe, PRENDAS, vestir, vestirDia, type Conjunto } from './ropa'
 import { FiltroRefraccion, Vidrio } from './Vidrio'
 
 interface Guardado { llave: string; ms: number; crudo: Crudo }
@@ -45,12 +46,13 @@ function localizar(): Promise<Ciudad> {
 export function App() {
   const [ciudad, setCiudad] = useState<Ciudad | null>(() => leer('ciudad', null))
   const [recientes, setRecientes] = useState<Ciudad[]>(() => leer('recientes', []))
-  const [guardado, setGuardado] = useState<Guardado | null>(() => leer('datos', null))
+  const [guardado, setGuardado] = useState<Guardado | null>(() => leer('datos2', null))
   const [ms, setMs] = useState(Date.now)
   const [cargando, setCargando] = useState(false)
   const [fallo, setFallo] = useState(false)
   const [aviso, setAviso] = useState('')
   const [buscando, setBuscando] = useState(false)
+  const [abierto, setAbierto] = useState<Abierto | null>(null)
   const pedido = useRef<AbortController>(undefined)
 
   const cargar = useCallback(async (c: Ciudad) => {
@@ -64,7 +66,7 @@ export function App() {
       const nuevo = { llave: llaveDe(c), ms: Date.now(), crudo }
       setGuardado(nuevo)
       setMs(Date.now())
-      escribir('datos', nuevo)
+      escribir('datos2', nuevo)
     } catch {
       if (pedido.current === corte) setFallo(true)
     } finally {
@@ -154,8 +156,8 @@ export function App() {
             )}
             <Ahora ciudad={ciudad} p={p} />
             <QuePonerme c={conjunto} />
-            <Horas p={p} />
-            <Semana p={p} c={conjunto} />
+            <Horas p={p} abrir={(hora) => setAbierto({ hora })} />
+            <Semana p={p} c={conjunto} abrir={(dia) => setAbierto({ dia })} />
             <footer>Datos de <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></footer>
           </div>
         )}
@@ -170,6 +172,7 @@ export function App() {
         ))}
       </main>
       <Barra listo={!!p} buscar={() => setBuscando(true)} />
+      {p && conjunto && abierto && <Detalle p={p} hoy={conjunto} abierto={abierto} abrir={setAbierto} />}
       <Buscador abierto={buscando} cerrar={() => setBuscando(false)} elegir={elegir} recientes={recientes} quitar={quitar} ubicar={ubicar} />
     </>
   )
@@ -214,53 +217,23 @@ function Ahora({ ciudad, p }: { ciudad: Ciudad; p: Pronostico }) {
 function QuePonerme({ c }: { c: Conjunto }) {
   return (
     <Vidrio entra className="tarjeta ropa" aria-labelledby="t-ropa">
-      <div className="titulo">
-        <h2 id="t-ropa">Qué ponerme hoy</h2>
-        <span className="capas">
-          <span className="pila" aria-hidden="true">{Array.from({ length: c.capas }, (_, i) => <i key={i} />)}</span>
-          {c.capas} {c.capas === 1 ? 'capa' : 'capas'}
-        </span>
-      </div>
-      <p className="frase">{c.frase}</p>
-      {/* La clave reinicia la animación cuando cambia el conjunto. */}
-      <ul className="prendas" key={c.prendas.join()}>
-        {c.prendas.map((id, i) => (
-          <li key={id} style={{ '--i': i } as React.CSSProperties}><Prenda id={id} /><span>{PRENDAS[id].nombre}</span></li>
-        ))}
-      </ul>
-      <h3>No olvides</h3>
-      {c.avisos.length ? (
-        <ul className="avisos">
-          {c.avisos.map((a) => (
-            <li key={a.id}><Icono id={a.id} /><div><strong>{a.titulo}</strong><span>{a.detalle}</span></div></li>
-          ))}
-        </ul>
-      ) : (
-        <p className="nada">Hoy no necesitas nada extra.</p>
-      )}
+      <div className="titulo"><h2 id="t-ropa">Qué ponerme hoy</h2><Capas n={c.capas} /></div>
+      <Recomendacion c={c} />
     </Vidrio>
   )
 }
 
-function Horas({ p }: { p: Pronostico }) {
+function Horas({ p, abrir }: { p: Pronostico; abrir: (hora: string) => void }) {
   return (
     <Vidrio entra className="tarjeta" id="horas" aria-labelledby="t-horas">
       <div className="titulo"><h2 id="t-horas">Próximas horas</h2></div>
-      <ol className="horas" tabIndex={0} aria-label="Próximas 24 horas">
-        {p.horas.map((h, i) => (
-          <li key={h.tiempo} className={i ? '' : 'actual'}>
-            <span>{i ? horaCorta(h.tiempo) : 'Ahora'}</span>
-            <IconoClima codigo={i ? h.codigo : p.actual.codigo} esDia={i ? h.esDia : p.actual.esDia} />
-            <strong>{redondear(i ? h.temp : p.actual.temp)}°</strong>
-            <small>{h.lluvia >= 10 ? <><span className="oculto">Lluvia </span>{redondear(h.lluvia)} %</> : ''}</small>
-          </li>
-        ))}
-      </ol>
+      <TiraHoras horas={horasDesdeAhora(p)} ahora abrir={abrir} />
+      <p className="nota">Toca una hora para ver sus detalles y qué ponerte.</p>
     </Vidrio>
   )
 }
 
-function Semana({ p, c }: { p: Pronostico; c: Conjunto }) {
+function Semana({ p, c, abrir }: { p: Pronostico; c: Conjunto; abrir: (fecha: string) => void }) {
   return (
     <Vidrio entra className="tarjeta" id="semana" aria-labelledby="t-semana">
       <div className="titulo"><h2 id="t-semana">7 días</h2></div>
@@ -268,27 +241,29 @@ function Semana({ p, c }: { p: Pronostico; c: Conjunto }) {
         {p.dias.map((d, i) => {
           // Hoy coincide siempre con la tarjeta principal.
           const clave = NIVELES[nivelDe(i ? d.sensacion : p.actual.sensacion)]!.clave
-          const paraguas = i ? redondear(d.lluvia) >= LLUVIA_PARAGUAS : c.prendas.includes('paraguas')
+          const paraguas = (i ? vestirDia(d) : c).prendas.includes('paraguas')
           const prendas = paraguas ? [...clave, 'paraguas' as const] : clave
           return (
             <li key={d.fecha}>
-              <strong>{nombreDia(d.fecha, i)}</strong>
-              <span className="cielo-dia">
-                <IconoClima codigo={d.codigo} />
-                <small>{d.lluvia >= 10 ? <><span className="oculto">Lluvia </span>{redondear(d.lluvia)} %</> : ''}</small>
-              </span>
-              <span className="minis" role="img" aria-label={`Ropa: ${prendas.map((x) => PRENDAS[x].nombre.toLowerCase()).join(', ')}`}>
-                {prendas.map((x) => <Prenda key={x} id={x} />)}
-              </span>
-              <span className="rango">
-                <b><span className="oculto">Máxima </span>{redondear(i ? d.max : p.hoy.max)}°</b>
-                <span><span className="oculto">Mínima </span>{redondear(i ? d.min : p.hoy.min)}°</span>
-              </span>
+              <button onClick={() => abrir(d.fecha)}>
+                <strong>{nombreDia(d.fecha, i)}</strong>
+                <span className="cielo-dia">
+                  <IconoClima codigo={d.codigo} />
+                  <small>{d.lluvia >= 10 ? <><span className="oculto">Lluvia </span>{redondear(d.lluvia)} %</> : ''}</small>
+                </span>
+                <span className="minis" role="img" aria-label={`Ropa: ${prendas.map((x) => PRENDAS[x].nombre.toLowerCase()).join(', ')}`}>
+                  {prendas.map((x) => <Prenda key={x} id={x} />)}
+                </span>
+                <span className="rango">
+                  <b><span className="oculto">Máxima </span>{redondear(i ? d.max : p.hoy.max)}°</b>
+                  <span><span className="oculto">Mínima </span>{redondear(i ? d.min : p.hoy.min)}°</span>
+                </span>
+              </button>
             </li>
           )
         })}
       </ol>
-      <p className="nota">La ropa de los próximos días sale de su sensación promedio entre 8 am y 8 pm.</p>
+      <p className="nota">Toca un día para ver sus detalles. La ropa sale de la sensación promedio entre 8 am y 8 pm.</p>
     </Vidrio>
   )
 }

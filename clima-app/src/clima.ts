@@ -27,6 +27,9 @@ export interface Crudo {
     is_day: number[]
     uv_index: (number | null)[]
     wind_speed_10m: number[]
+    wind_gusts_10m: (number | null)[]
+    relative_humidity_2m: number[]
+    precipitation: (number | null)[]
   }
   daily: {
     time: string[]
@@ -48,7 +51,13 @@ export interface Hora {
   codigo: number
   esDia: boolean
   uv: number
+  /** km/h */
   viento: number
+  rachas: number
+  /** % */
+  humedad: number
+  /** mm en la hora */
+  mm: number
 }
 
 export interface Dia {
@@ -59,6 +68,10 @@ export interface Dia {
   lluvia: number
   /** Sensación media entre las 8 y las 20 h: con ella se elige la ropa del día. */
   sensacion: number
+  amanecer: string
+  atardecer: string
+  /** Las 24 horas; en el caso de hoy, solo las que quedan. */
+  horas: Hora[]
 }
 
 export interface Pronostico {
@@ -79,7 +92,7 @@ export function urlPronostico(c: Ciudad): string {
     longitude: c.lon.toFixed(3),
     current: 'temperature_2m,apparent_temperature,is_day,weather_code,wind_speed_10m',
     hourly:
-      'temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day,uv_index,wind_speed_10m',
+      'temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day,uv_index,wind_speed_10m,wind_gusts_10m,relative_humidity_2m,precipitation',
     daily:
       'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
     timezone: 'auto',
@@ -127,6 +140,9 @@ export function interpretar(d: Crudo, ms: number): Pronostico | null {
     esDia: h.is_day[i] === 1,
     uv: h.uv_index[i] ?? 0,
     viento: h.wind_speed_10m[i]!,
+    rachas: h.wind_gusts_10m[i] ?? h.wind_speed_10m[i]!,
+    humedad: h.relative_humidity_2m[i]!,
+    mm: h.precipitation[i] ?? 0,
   }))
   const inicio = todas.findIndex((x) => x.tiempo.slice(0, 13) === ahora.slice(0, 13))
   const iHoy = d.daily.time.indexOf(ahora.slice(0, 10))
@@ -148,17 +164,23 @@ export function interpretar(d: Crudo, ms: number): Pronostico | null {
 
   const dias: Dia[] = d.daily.time
     .map((fecha, i) => {
-      const deldia = todas.filter((x) => {
+      const horas = todas.filter((x) => x.tiempo.startsWith(fecha))
+      const deldia = horas.filter((x) => {
         const hora = +x.tiempo.slice(11, 13)
-        return x.tiempo.startsWith(fecha) && hora >= 8 && hora <= 20
+        return hora >= 8 && hora <= 20
       })
+      const quedan = i === iHoy ? horas.slice(+ahora.slice(11, 13)) : horas
       return {
         fecha,
         codigo: d.daily.weather_code[i]!,
         max: d.daily.temperature_2m_max[i]!,
         min: d.daily.temperature_2m_min[i]!,
-        lluvia: d.daily.precipitation_probability_max[i] ?? 0,
+        // Hoy ya no importa la lluvia que pasó.
+        lluvia: i === iHoy ? Math.max(...quedan.map((x) => x.lluvia)) : (d.daily.precipitation_probability_max[i] ?? 0),
         sensacion: deldia.length ? media(deldia.map((x) => x.sensacion)) : d.daily.temperature_2m_max[i]!,
+        amanecer: d.daily.sunrise[i]!,
+        atardecer: d.daily.sunset[i]!,
+        horas: quedan,
       }
     })
     .slice(iHoy, iHoy + 7)
@@ -211,6 +233,16 @@ export function nombreDia(fecha: string, i: number): string {
   if (i === 0) return 'Hoy'
   if (i === 1) return 'Mañana'
   const s = new Intl.DateTimeFormat('es-MX', { weekday: 'long', timeZone: 'UTC' }).format(new Date(fecha + 'T12:00Z'))
+  return s[0]!.toUpperCase() + s.slice(1)
+}
+
+export function horaExacta(tiempo: string): string {
+  const h = +tiempo.slice(11, 13)
+  return `${h % 12 || 12}:${tiempo.slice(14, 16)} ${h < 12 ? 'am' : 'pm'}`
+}
+
+export function fechaLarga(fecha: string): string {
+  const s = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(fecha.slice(0, 10) + 'T12:00Z'))
   return s[0]!.toUpperCase() + s.slice(1)
 }
 

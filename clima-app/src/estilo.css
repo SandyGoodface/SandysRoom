@@ -40,10 +40,11 @@ a { color: inherit; }
 .cielo::after { content: ''; position: absolute; inset: 0 0 auto; height: 62%; background: radial-gradient(ellipse 95% 57% at 12% 42%, rgba(8, 20, 48, 0.4), transparent); }
 /* Difumina lo que pasa por debajo de la hora y el notch. */
 .velo {
-  position: fixed; inset: 0 0 auto; height: calc(var(--arriba) + 14px); z-index: 5; pointer-events: none;
-  background: var(--cielo); opacity: 0.88;
-  -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent);
+  position: fixed; inset: 0 0 auto; height: calc(var(--arriba) + 24px); z-index: 5; pointer-events: none;
+  background: var(--cielo);
+  -webkit-mask: linear-gradient(#000 calc(100% - 24px), transparent); mask: linear-gradient(#000 calc(100% - 24px), transparent);
 }
+.pie-cielo { position: fixed; inset: auto 0 0; height: 4px; z-index: -1; pointer-events: none; }
 
 /* ── Vidrio ── */
 .vidrio { position: relative; z-index: 0; border-radius: 34px; }
@@ -146,14 +147,16 @@ h3 { font-size: 15px; font-weight: 700; padding-top: 16px; border-top: 1px solid
 /* ── Horas ── */
 .horas { position: relative; display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .horas::-webkit-scrollbar { display: none; }
-.horas:focus-visible { outline-offset: -3px; border-radius: 24px; }
-.horas li { flex: none; width: 60px; padding: 12px 0 10px; border-radius: 24px; display: grid; justify-items: center; gap: 7px; font-size: 15px; font-weight: 500; }
+.horas button:focus-visible { outline-offset: -3px; }
+.horas li { flex: none; }
+.horas button { width: 60px; padding: 12px 0 10px; border-radius: 24px; display: grid; justify-items: center; gap: 7px; font-size: 15px; font-weight: 500; }
 .horas .actual { background: rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 .horas strong { font-size: 21px; line-height: 1.2; font-weight: 600; padding-left: 0.25em; }
 small { font-size: 13px; font-weight: 600; line-height: 16px; min-height: 16px; color: #c4ecff; white-space: nowrap; }
 
 /* ── 7 días ── */
-.semana li { display: grid; grid-template-columns: 84px 38px 1fr auto; align-items: center; gap: 4px; min-height: 62px; border-top: 1px solid var(--linea); }
+.semana button { width: 100%; text-align: left; display: grid; grid-template-columns: 84px 38px 1fr auto; align-items: center; gap: 4px; min-height: 62px; }
+.semana li { border-top: 1px solid var(--linea); }
 .semana li:first-child { border: 0; }
 .semana strong { font-weight: 600; }
 .cielo-dia { display: grid; justify-items: center; }
@@ -162,7 +165,7 @@ small { font-size: 13px; font-weight: 600; line-height: 16px; min-height: 16px; 
 .minis .prenda-svg { width: 30px; height: 30px; }
 .minis .prenda-svg + .prenda-svg { margin-left: -7px; }
 .rango { display: flex; gap: 4px; font-variant-numeric: tabular-nums; }
-.semana li { position: relative; }
+.semana button { position: relative; }
 .rango > * { min-width: 34px; text-align: right; }
 .rango b { font-weight: 700; }
 .rango > span { color: var(--suave); }
@@ -173,7 +176,7 @@ small { font-size: 13px; font-weight: 600; line-height: 16px; min-height: 16px; 
   .minis .prenda-svg + .prenda-svg { margin-left: -9px; }
 }
 @media (max-width: 350px) {
-  .semana li { grid-template-columns: 70px 34px 1fr auto; font-size: 15px; }
+  .semana button { grid-template-columns: 70px 34px 1fr auto; font-size: 15px; }
   .minis .prenda-svg { width: 20px; height: 20px; }
   .rango > * { min-width: 30px; }
 }
@@ -238,6 +241,43 @@ small { font-size: 13px; font-weight: 600; line-height: 16px; min-height: 16px; 
 .fila span { display: block; font-size: 14px; color: var(--suave); }
 .quitar { width: 48px; display: grid; place-items: center; }
 .quitar .icono { width: 18px; }
+
+/* ── Detalle de una hora o un día ── */
+.horas button, .semana button { transition: scale 0.6s var(--resorte); }
+.horas button:active, .semana button:active { scale: 0.94; transition-duration: 0.12s; }
+.semana button:active { scale: 0.975; }
+.tarjeta:has(button:active) { scale: 1; }
+.sin-lluvia { opacity: 0.75; font-weight: 500; }
+html:has(dialog[open]) { overflow: hidden; }
+.detalle { margin: auto auto calc(max(var(--abajo), 10px)); background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 40%), rgba(20, 38, 76, 0.58); }
+.detalle::backdrop { background: rgba(4, 12, 34, 0.22); }
+.detalle[open] { animation-name: hoja-abajo; }
+@keyframes hoja-abajo { from { transform: translateY(90px) scale(0.94); } }
+.detalle .hoja-interior { max-height: calc(100dvh - var(--arriba) - var(--abajo) - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 24px; }
+.detalle-cabeza {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -20px; padding: 16px 16px 10px 20px;
+  background: rgba(30, 48, 86, 0.86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.detalle-cabeza > div { flex: 1; min-width: 0; }
+.detalle-cabeza h2 { font-size: 24px; outline: none; }
+.detalle-cabeza p { font-size: 15px; color: var(--suave); }
+.detalle .redondo { width: 44px; height: 44px; flex: none; }
+.resumen { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+.resumen .icono-clima { width: 60px; height: 60px; }
+.resumen strong { font-size: 46px; line-height: 1; font-weight: 300; letter-spacing: -0.03em; }
+.resumen strong small { font-size: 0.55em; line-height: 1; color: var(--suave); font-weight: 400; margin-left: 0.2em; }
+.resumen p { line-height: 1.3; }
+.resumen p span { display: block; color: var(--suave); font-size: 15px; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 22px; }
+.datos > div { padding: 13px 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24); }
+.datos dt { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--suave); }
+.datos dt .icono { width: 19px; height: 19px; }
+.datos dd { margin: 3px 0 0; font-size: 23px; line-height: 1.25; font-weight: 600; }
+.datos dd span { display: block; font-size: 14px; font-weight: 400; color: var(--suave); }
+.bloque { font-size: 19px; border: 0; padding: 0; }
+.detalle .titulo { margin-bottom: 8px; }
+.detalle .frase { font-size: 19px; }
+.detalle .horas { margin-bottom: 20px; }
 
 /* ── Accesibilidad ── */
 @media (prefers-reduced-motion: reduce) {
