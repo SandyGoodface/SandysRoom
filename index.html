@@ -2,16 +2,17 @@
 <html lang="es" class="dark"><head><meta charset="utf-8">
 <title>Sandy's Room</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#2a1216"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sandy's Room">
+<meta name="theme-color" content="#2e161a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sandy's Room">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--ico:#8a2a3a;--gold:#a87420;--ink:#2b1d19;--soft:#6b574d;--hot:#7a1f2e;--line:#8a6a502e;--glass:#ffffff80;--edge:inset 0 1px 1px #fff,inset 0 0 0 1px #ffffff80,inset 0 -1px 2px #ffffff99}
 *{box-sizing:border-box;min-width:0}
-html{overflow-x:clip;background:#f5eee3}
+/* --top: color de la franja de la hora; el fondo nace de ese mismo color */
+html{--top:#eddccf;--top0:#eddccf00;--base:#f5eee3;overflow-x:clip;background:var(--top)}
 body{margin:0;color-scheme:light;color:var(--ink);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding:max(18px,2vh) max(18px,4vw) 130px}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 50vmax at 0 0,#ead2c6,#ead2c600),radial-gradient(60vmax 60vmax at 100% 18%,#efe0c2,#efe0c200),radial-gradient(70vmax 50vmax at 15% 100%,#e6d5c0,#e6d5c000),radial-gradient(50vmax 50vmax at 100% 100%,#e3c5bd,#e3c5bd00)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--top) 24px,var(--top0) 300px),radial-gradient(60vmax 50vmax at 0 0,#ead2c6,#ead2c600),radial-gradient(60vmax 60vmax at 100% 18%,#efe0c2,#efe0c200),radial-gradient(70vmax 50vmax at 15% 100%,#e6d5c0,#e6d5c000),radial-gradient(50vmax 50vmax at 100% 100%,#e3c5bd,#e3c5bd00),var(--base)}
 [hidden]{display:none!important}
 h1,h2,p{margin:0}h1{display:grid;justify-items:center;gap:6px;font:500 clamp(29px,4.4vw,50px)/1.15 Cinzel,"Cormorant Garamond",Georgia,serif;letter-spacing:.07em;color:var(--hot);white-space:nowrap}.bolt{height:.42em;width:auto;margin:0 .1em 0 .02em;vertical-align:.36em;fill:#b8893e}.orn{width:clamp(190px,22vw,260px);height:auto;fill:none;stroke:#b8893e;stroke-width:1.5;stroke-linecap:round}
 h2{font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.015em}
@@ -112,9 +113,9 @@ nav a span{font-size:23px;line-height:1.15}nav a{transition:color .3s,transform 
 header{position:relative}#mode{position:absolute;right:0;top:0;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:19px;z-index:2}
 @media(max-width:760px){#mode{right:-4px;top:-4px}}@media(max-width:350px){h1{font-size:23px}}
 /* modo oscuro */
-html.dark{--ico:#e8c88f;--gold:#e9c06a;--ink:#f4eadd;--soft:#c3ae9f;--hot:#eb9da7;--line:#ffffff1f;--edge:inset 0 1px 1px #ffffff3d,inset 0 0 0 1px #ffffff17,inset 0 -1px 2px #ffffff14;background:#15100e}
+html.dark{--ico:#e8c88f;--gold:#e9c06a;--ink:#f4eadd;--soft:#c3ae9f;--hot:#eb9da7;--line:#ffffff1f;--edge:inset 0 1px 1px #ffffff3d,inset 0 0 0 1px #ffffff17,inset 0 -1px 2px #ffffff14;--top:#2e161a;--top0:#2e161a00;--base:#15100e}
 html.dark body{color-scheme:dark}
-html.dark body::before{background:radial-gradient(60vmax 50vmax at 0 0,#4a1a24,#4a1a2400),radial-gradient(60vmax 60vmax at 100% 18%,#3a2a18,#3a2a1800),radial-gradient(70vmax 50vmax at 15% 100%,#2b1c17,#2b1c1700),radial-gradient(50vmax 50vmax at 100% 100%,#411a22,#411a2200)}
+html.dark body::before{background:linear-gradient(var(--top) 24px,var(--top0) 300px),radial-gradient(60vmax 50vmax at 0 0,#4a1a24,#4a1a2400),radial-gradient(60vmax 60vmax at 100% 18%,#3a2a18,#3a2a1800),radial-gradient(70vmax 50vmax at 15% 100%,#2b1c17,#2b1c1700),radial-gradient(50vmax 50vmax at 100% 100%,#411a22,#411a2200),var(--base)}
 html.dark .glass{background:linear-gradient(160deg,#ffffff1f,#ffffff0d);box-shadow:var(--edge),0 12px 36px #00000059}
 html.dark nav.glass{background:linear-gradient(160deg,#4a3a34b3,#2a1f1bb3)}
 html.dark button{background:#ffffff1c;box-shadow:var(--edge),0 2px 8px #0000002e}
@@ -135,6 +136,7 @@ html.dark #room{filter:brightness(.86)}
 @media(prefers-reduced-transparency:reduce){html.dark .glass,html.dark :is(#pop,#plan){background:#2c201c!important}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
 
+@media(max-width:760px){body{padding-top:40px}}
 /* íconos propios */
 .ic{width:1.25em;height:1.25em;display:inline-block;vertical-align:-.26em;flex:none;color:var(--ico);overflow:visible}
 .i-corona,.i-fuego,.i-copa,.i-aviso,.i-sol{color:var(--gold)}.i-corazon,.i-flor{color:var(--hot)}.i-brote{color:#7d9a5e}
@@ -473,7 +475,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&shown!=ke
 
 // Tema: siempre abre en oscuro; el botón lo cambia solo mientras la app está abierta.
 const root=document.documentElement;
-function theme(dark){root.classList.toggle('dark',dark);put($('mode'),dark?'☀️':'🌙');$('mode').setAttribute('aria-pressed',dark);$('mode').title=dark?'Cambiar a modo claro':'Cambiar a modo oscuro'}
+function theme(dark){root.classList.toggle('dark',dark);document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#2e161a':'#eddccf');put($('mode'),dark?'☀️':'🌙');$('mode').setAttribute('aria-pressed',dark);$('mode').title=dark?'Cambiar a modo claro':'Cambiar a modo oscuro'}
 theme(root.classList.contains('dark'));
 $('mode').onclick=()=>{const dark=!root.classList.contains('dark');if(document.startViewTransition&&!calm())document.startViewTransition(()=>theme(dark));else theme(dark);
   enter([$('mode')],'btn')};
