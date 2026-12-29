@@ -94,6 +94,7 @@ nav a span{font-size:23px;line-height:1.15}nav a{transition:color .3s,transform 
 @media(prefers-reduced-transparency:reduce){.glass,#pop{background:#fffaf2!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 #remind{display:flex;align-items:center;gap:10px;margin:2px 8px 6px;padding:10px 2px 0 6px;border-top:1px solid var(--line);font-size:14px;line-height:1.3;color:var(--soft)}#remind[hidden]{display:none}#remind span{flex:1}#remind button{flex:none;min-height:44px;padding:6px 18px;font-size:15px}
+#auto{margin-top:16px;border-top:1px solid var(--line)}#auto summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;list-style:none}#auto summary::-webkit-details-marker{display:none}#auto summary::after{content:"›";font-size:22px;color:var(--soft);transition:transform .25s}#auto[open] summary::after{transform:rotate(90deg)}#alist .rec button{width:auto;padding:6px 14px;color:var(--hot)}
 #copia{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#copia button{flex:1 1 130px}
 .soft{color:var(--soft);font-size:15px}h3{font-size:17px;font-weight:600;margin:20px 0 2px}
 #timer{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 10px 10px 18px;border-radius:26px;background:#ffffffa6}#timer>div{flex:1}#timer button{flex:none;padding:8px 16px}
@@ -176,7 +177,7 @@ html.dark #room{filter:brightness(.86)}
 <div class="nums"><p><b id="n1">0</b>días limpios</p><p><b id="n2">0</b>mejor racha 🔥</p><p><b id="n3">0</b>tareas hechas</p><p><b id="n4">0</b>limpiezas completas 👑</p></div><div id="sfacts" class="lines"></div></div>
 <div class="glass"><h2>Mis tiempos ⏱️</h2><p id="tempty" class="soft">Toca un mueble e inicia el cronómetro. Aquí verás cuánto tardas en cada zona.</p><div id="tzones"></div><h3 id="trect" hidden>Últimos registros</h3><div id="trec"></div></div>
 <div class="glass"><h2>Última limpieza completa</h2><div id="fulls" class="lines"></div></div>
-<div class="glass"><h2>Copia de tu progreso 💾</h2><p class="soft">Tu progreso vive solo en este dispositivo. Guarda un archivo con tu historial, tiempos y puntos, o carga uno que ya tengas.</p><div id="copia"><button id="bsave" class="main">Guardar copia</button><button id="bload">Cargar copia</button><input id="bfile" type="file" accept=".json,application/json" hidden aria-label="Archivo de copia"></div></div>
+<div class="glass"><h2>Copia de tu progreso 💾</h2><p class="soft">Tu progreso vive solo en este dispositivo. Guarda un archivo con tu historial, tiempos y puntos, o carga uno que ya tengas.</p><div id="copia"><button id="bsave" class="main">Guardar copia</button><button id="bload">Cargar copia</button><input id="bfile" type="file" accept=".json,application/json" hidden aria-label="Archivo de copia"></div><details id="auto" hidden><summary>Copias automáticas</summary><p class="soft">La app guarda una cada día que la usas y conserva las últimas 7. Viven dentro de la app: si la borras, se van con ella.</p><div id="alist"></div></details></div>
 </section></main>
 <button id="chip" class="glass" hidden></button>
 <nav class="glass" aria-label="Secciones"><i class="thumb"></i><a id="nav-cuarto" href="#cuarto"><span>🛏️</span>Cuarto</a><a id="nav-zonas" href="#zonas"><span>🧹</span>Zonas</a><a id="nav-historial" href="#historial"><span>📅</span>Historial</a></nav>
@@ -188,15 +189,27 @@ html.dark #room{filter:brightness(.86)}
 <script>
 // Versión independiente: guarda todo en este dispositivo (localStorage).
 (()=>{const KEY='cuarto-datos';let cb;
-const read=()=>{const t=localStorage.getItem(KEY);return t?JSON.parse(t):{}};
+const read=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return d&&typeof d=='object'?d:{}}catch(e){return{}}};
 const fire=()=>{if(cb)cb({docs:Object.entries(read()).map(([id,v])=>({id,data:()=>v})),metadata:{fromCache:false}})};
-const write=f=>{const d=read();f(d);localStorage.setItem(KEY,JSON.stringify(d));fire()};
-const col={doc:id=>({set:async v=>write(d=>{d[id]=v}),delete:async()=>write(d=>{delete d[id]})}),onSnapshot(f){cb=f;setTimeout(fire)}};
+const write=f=>{const d=read();f(d);localStorage.setItem(KEY,JSON.stringify(d));fire();clearTimeout(later);later=setTimeout(snap,1500)};
+// Copias automáticas: una por día en IndexedDB (aparte de localStorage), las últimas 7.
+let later;const auto={onchange:null,list:async()=>(await idb('readonly',s=>s.getAll())).sort((a,b)=>b.at-a.at)};
+const idb=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('cuarto-copias',1);o.onupgradeneeded=()=>o.result.createObjectStore('dias',{keyPath:'dia'});o.onerror=()=>no(o.error);
+  o.onsuccess=()=>{const db=o.result,t=db.transaction('dias',mode),q=f(t.objectStore('dias'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}});
+const p2=n=>String(n).padStart(2,0);
+async function snap(){try{const d=read(),n=new Date();if(!Object.values(d).some(x=>x&&['period','times','mark'].includes(x.type)))return;const all=await auto.list(),now=JSON.stringify(d);if(all[0]&&JSON.stringify(all[0].docs)==now)return;
+  const dia=n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate()),old=all.filter(x=>x.dia!=dia).slice(6);
+  await idb('readwrite',s=>{s.put({dia,at:+n,docs:d});for(const x of old)s.delete(x.dia)});auto.onchange?.()}catch(e){}}
+addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(later);snap()}});
+// Si los datos principales faltan o se dañaron, se recuperan solos de la copia más reciente.
+const heal=(async()=>{let good;try{const d=JSON.parse(localStorage.getItem(KEY));good=d&&typeof d=='object'}catch(e){}
+  if(!good){const last=(await Promise.race([auto.list(),new Promise(z=>setTimeout(()=>z([]),3000))]))[0];if(last&&!Object.keys(read()).length)localStorage.setItem(KEY,JSON.stringify(last.docs))}else snap()})().catch(()=>{});
+const col={doc:id=>({set:async v=>write(d=>{d[id]=v}),delete:async()=>write(d=>{delete d[id]})}),onSnapshot(f){cb=f;heal.then(fire)}};
 addEventListener('storage',e=>{if(e.key==KEY)fire()});
 const downloads={async save({filename,data}){const file=new File([data],filename,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file]});
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}};
-window.CUARTO_LOCAL=true;window.claude={use:async n=>n=='db'?{collection:()=>col}:n=='user'?{id:async()=>'yo'}:n=='downloads'?downloads:null};
+window.CUARTO_LOCAL=true;window.CUARTO_AUTO=auto;window.claude={use:async n=>n=='db'?{collection:()=>col}:n=='user'?{id:async()=>'yo'}:n=='downloads'?downloads:null};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
@@ -420,6 +433,12 @@ function merge(a,b){if(!a)return b;
   if(b.type=='times')return{type:'times',list:[...a.list,...b.list.filter(x=>!a.list.some(y=>y.id==x.id))]};
   if(b.type=='config')return{type:'config',extras:[...a.extras,...b.extras.filter(x=>!a.extras.some(y=>y.id==x.id&&y.mode==x.mode))],hidden:[...new Set([...a.hidden,...b.hidden])]};
   return a}
+function apply(from){let n=0;for(const k in from){const c=clean(k,from[k]);if(!c)continue;const m=merge(docs[k],c);if(JSON.stringify(m)!=JSON.stringify(docs[k])){save(k,m);n++}}return n}
+const AUTO=window.CUARTO_AUTO;let autos=[];
+async function drawAuto(){if(!AUTO)return;autos=await AUTO.list().catch(()=>[]);$('auto').hidden=!autos.length;
+  $('alist').innerHTML=autos.map((x,i)=>`<div class="rec"><span>${esc(new Date(x.at).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short'}))}<small>${esc(new Date(x.at).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}))}</small></span><button data-auto="${i}">Recuperar</button></div>`).join('')}
+if(AUTO){AUTO.onchange=drawAuto;drawAuto()}
+$('alist').onclick=e=>{const b=e.target.closest('[data-auto]');if(!b||!ready)return;const n=apply(autos[b.dataset.auto].docs);render();toast(n?'💖 Copia recuperada':'Ya tienes todo lo de esa copia')};
 $('bsave').onclick=async()=>{if(!ready)return;const data={app:'cuarto',v:1,fecha:today(),docs:Object.fromEntries(Object.entries(docs).filter(([k,d])=>clean(k,d)))};
   try{const dl=await Promise.race([window.claude.use('downloads'),new Promise(z=>setTimeout(z,8000))]);if(!dl)return toast('Aquí no se pueden descargar archivos. Ábrela en Safari o en tu computadora.');
     await dl.save({filename:'copia-cuarto-'+today()+'.json',data:JSON.stringify(data)});if(window.CUARTO_LOCAL){save('copia',{type:'copia',at:Date.now()});render()}toast('💾 Copia lista')}catch(e){toast('No se guardó la copia')}};
@@ -431,8 +450,8 @@ function remind(){const at=(docs.copia||{}).at||0,act=[];for(const d of Object.v
 $('rgo').onclick=()=>$('bsave').click();
 $('bload').onclick=()=>{if(ready)$('bfile').click()};
 $('bfile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!ready)return;let d;try{d=JSON.parse(await file.text())}catch(x){}
-  if(!d||d.app!='cuarto'||!d.docs)return toast('Ese archivo no es una copia de esta app');
-  let n=0;for(const k in d.docs){const c=clean(k,d.docs[k]);if(!c)continue;const m=merge(docs[k],c);if(JSON.stringify(m)!=JSON.stringify(docs[k])){save(k,m);n++}}
+  if(!d||d.app!='cuarto'||!d.docs||typeof d.docs!='object')return toast('Ese archivo no es una copia de esta app');
+  const n=apply(d.docs);
   const cd=ISO.test(d.fecha)?Math.min(Date.now(),+dt(d.fecha)):0;if(window.CUARTO_LOCAL&&cd>((docs.copia||{}).at||0))save('copia',{type:'copia',at:cd});
   render();toast(n?'💖 Copia cargada, ya está tu historial':'Ya tenías todo lo de esa copia')};
 
