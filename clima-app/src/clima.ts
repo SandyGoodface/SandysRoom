@@ -78,7 +78,7 @@ export interface Pronostico {
   /** Hora local de la ciudad */
   ahora: string
   actual: { temp: number; sensacion: number; codigo: number; esDia: boolean; viento: number }
-  hoy: { max: number; min: number; amanecer: string; atardecer: string }
+  hoy: { max: number; min: number }
   horas: Hora[]
   dias: Dia[]
 }
@@ -193,8 +193,6 @@ export function interpretar(d: Crudo, ms: number): Pronostico | null {
       // La lectura real puede superar lo pronosticado.
       max: Math.max(hoy.max, actual.temp),
       min: Math.min(hoy.min, actual.temp),
-      amanecer: d.daily.sunrise[iHoy]!,
-      atardecer: d.daily.sunset[iHoy]!,
     },
     horas: todas.slice(inicio, inicio + 24),
     dias,
@@ -250,13 +248,13 @@ export type Momento = 'amanecer' | 'dia' | 'atardecer' | 'noche'
 
 const minutos = (t: string) => +t.slice(11, 13) * 60 + +t.slice(14, 16)
 
-/** Parte del día y avance del sol (0 = sale, 1 = se mete). */
-export function luz(p: Pronostico): { momento: Momento; avance: number } {
-  const m = minutos(p.ahora)
-  const sale = minutos(p.hoy.amanecer)
-  const mete = minutos(p.hoy.atardecer)
+/** Parte del día y avance del sol (0 = sale, 1 = se mete) en un instante dado. */
+export function luz(tiempo: string, sol: { amanecer: string; atardecer: string }, esDia: boolean): { momento: Momento; avance: number } {
+  const m = minutos(tiempo)
+  const sale = minutos(sol.amanecer)
+  const mete = minutos(sol.atardecer)
   // Días y noches polares: no hay amanecer utilizable.
-  if (!(mete > sale)) return { momento: p.actual.esDia ? 'dia' : 'noche', avance: 0.5 }
+  if (!(mete > sale)) return { momento: esDia ? 'dia' : 'noche', avance: 0.5 }
   const avance = Math.min(1, Math.max(0, (m - sale) / (mete - sale)))
   if (m >= sale - 30 && m < sale + 50) return { momento: 'amanecer', avance }
   if (m >= mete - 60 && m < mete + 30) return { momento: 'atardecer', avance }

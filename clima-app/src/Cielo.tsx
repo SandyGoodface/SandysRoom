@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Momento, Tipo } from './clima'
 
 export interface Escena { tipo: Tipo; momento: Momento; avance: number }
@@ -298,6 +298,13 @@ export function Cielo({ escena }: { escena: Escena }) {
   // El sol avanza en pasos para no reconstruir la escena cada minuto.
   const avance = Math.round(escena.avance * 20) / 20
   const [a, b, c] = paletaDe(escena)
+  // El cielo nuevo aparece sobre el anterior, que se queda debajo hasta que termina el fundido.
+  const degradado = `linear-gradient(${a}, ${b} 52%, ${c})`
+  const [debajo, setDebajo] = useState(degradado)
+  useEffect(() => {
+    const fin = setTimeout(() => setDebajo(degradado), 900)
+    return () => clearTimeout(fin)
+  }, [degradado])
 
   useEffect(() => {
     const el = lienzo.current!
@@ -357,8 +364,8 @@ export function Cielo({ escena }: { escena: Escena }) {
 
   return (
     <>
-    <div className="cielo" style={{ background: `linear-gradient(${a}, ${b} 52%, ${c})` }} aria-hidden="true">
-      <canvas ref={lienzo} key={`${tipo}-${momento}`} />
+    <div className="cielo" style={{ background: debajo }} aria-hidden="true">
+      <canvas ref={lienzo} key={`${tipo}-${momento}`} style={{ background: degradado }} />
     </div>
     {/* Safari toma de aquí el color de su barra inferior. */}
     <div className="pie-cielo" style={{ backgroundColor: c }} aria-hidden="true" />

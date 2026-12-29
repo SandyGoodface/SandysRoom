@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Buscador } from './Buscador'
 import { Cielo, type Escena } from './Cielo'
 import {
-  describir, interpretar, luz, nombreDia, pedirPronostico, redondear, tipoDe,
-  type Ciudad, type Crudo, type Pronostico,
+  describir, interpretar, nombreDia, pedirPronostico, redondear, tipoDe,
+  type Ciudad, type Crudo, type Hora, type Pronostico,
 } from './clima'
-import { Capas, Detalle, horasDesdeAhora, Recomendacion, TiraHoras, type Abierto } from './Detalle'
 import { Icono, IconoClima } from './Iconos'
+import { Capas, Datos, Minis, Recomendacion, TiraHoras } from './Piezas'
 import { Prenda } from './Prenda'
-import { NIVELES, nivelDe, PRENDAS, vestir, vestirDia, type Conjunto } from './ropa'
+import { claveDe, vestir, vestirDia } from './ropa'
 import { FiltroRefraccion, Vidrio } from './Vidrio'
+import { verVista, type Seleccion, type Vista } from './vista'
 
 interface Guardado { llave: string; ms: number; crudo: Crudo }
 
@@ -43,6 +44,9 @@ function localizar(): Promise<Ciudad> {
   })
 }
 
+const desplazamiento = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+const subir = () => scrollTo({ top: 0, behavior: desplazamiento() })
+
 export function App() {
   const [ciudad, setCiudad] = useState<Ciudad | null>(() => leer('ciudad', null))
   const [recientes, setRecientes] = useState<Ciudad[]>(() => leer('recientes', []))
@@ -52,7 +56,7 @@ export function App() {
   const [fallo, setFallo] = useState(false)
   const [aviso, setAviso] = useState('')
   const [buscando, setBuscando] = useState(false)
-  const [abierto, setAbierto] = useState<Abierto | null>(null)
+  const [seleccion, setSeleccion] = useState<Seleccion>({})
   const pedido = useRef<AbortController>(undefined)
 
   const cargar = useCallback(async (c: Ciudad) => {
@@ -83,6 +87,7 @@ export function App() {
 
   const elegir = useCallback((c: Ciudad) => {
     setCiudad(c)
+    setSeleccion({})
     setAviso('')
     setBuscando(false)
     scrollTo(0, 0)
@@ -134,8 +139,13 @@ export function App() {
     () => (ciudad && guardado?.llave === llaveDe(ciudad) ? interpretar(guardado.crudo, ms) : null),
     [ciudad, guardado, ms],
   )
-  const conjunto = useMemo(() => p && vestir(p), [p])
-  const escena: Escena = p ? { tipo: tipoDe(p.actual.codigo), ...luz(p) } : { tipo: 'parcial', momento: 'dia', avance: 0.7 }
+  const v = useMemo(() => p && verVista(p, seleccion), [p, seleccion])
+  // Lo elegido se muestra arriba; solo se desplaza si esa parte no está a la vista.
+  const ver = (s: Seleccion) => {
+    setSeleccion(s)
+    if (scrollY > 110) subir()
+  }
+  const escena: Escena = v ? { tipo: tipoDe(v.codigo), ...v.cielo } : { tipo: 'parcial', momento: 'dia', avance: 0.7 }
   const edad = Math.floor((ms - ultimo) / MIN)
 
   return (
@@ -146,7 +156,7 @@ export function App() {
       <main>
         {aviso && <p className="aviso" role="status">{aviso}</p>}
         {!ciudad && <Bienvenida ubicar={ubicar} buscar={() => setBuscando(true)} />}
-        {ciudad && p && conjunto && (
+        {ciudad && p && v && (
           <div key={llaveDe(ciudad)}>
             {fallo && (
               <p className="aviso" role="status">
@@ -154,10 +164,12 @@ export function App() {
                 <button onClick={() => cargar(ciudad)}>Reintentar</button>
               </p>
             )}
-            <Ahora ciudad={ciudad} p={p} />
-            <QuePonerme c={conjunto} />
-            <Horas p={p} abrir={(hora) => setAbierto({ hora })} />
-            <Semana p={p} c={conjunto} abrir={(dia) => setAbierto({ dia })} />
+            <Ahora ciudad={ciudad} v={v} volver={() => ver({})} />
+            {/* Tocar otra vez la hora elegida regresa al día completo, o a "ahora". */}
+            <Horas v={v} elegir={(h, i) => ver({ dia: seleccion.dia, hora: h.tiempo === v.elegida || (v.tira.ahora && !i) ? undefined : h.tiempo })} />
+            <QuePonerme v={v} />
+            <Detalles v={v} />
+            <Semana p={p} fecha={v.tira.ahora ? undefined : v.fecha} elegir={(dia, i) => ver(i ? { dia } : {})} />
             <footer>Datos de <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></footer>
           </div>
         )}
@@ -171,8 +183,7 @@ export function App() {
           <Esqueleto ciudad={ciudad} cargando={cargando} />
         ))}
       </main>
-      <Barra listo={!!p} buscar={() => setBuscando(true)} />
-      {p && conjunto && abierto && <Detalle p={p} hoy={conjunto} abierto={abierto} abrir={setAbierto} />}
+      <Barra listo={!!p} ahora={() => setSeleccion({})} buscar={() => setBuscando(true)} />
       <Buscador abierto={buscando} cerrar={() => setBuscando(false)} elegir={elegir} recientes={recientes} quitar={quitar} ubicar={ubicar} />
     </>
   )
@@ -199,61 +210,74 @@ function Esqueleto({ ciudad, cargando }: { ciudad: Ciudad; cargando: boolean }) 
   )
 }
 
-function Ahora({ ciudad, p }: { ciudad: Ciudad; p: Pronostico }) {
+function Ahora({ ciudad, v, volver }: { ciudad: Ciudad; v: Vista; volver: () => void }) {
   return (
     <header className="ahora" id="hoy">
       <h1>{ciudad.nombre}</h1>
-      <p className="grados">{redondear(p.actual.temp)}<span>°</span></p>
-      <p className="estado">{describir(p.actual.codigo)}</p>
-      <dl>
-        <div><dt>Sensación</dt><dd>{redondear(p.actual.sensacion)}°</dd></div>
-        <div><dt>Máxima</dt><dd>{redondear(p.hoy.max)}°</dd></div>
-        <div><dt>Mínima</dt><dd>{redondear(p.hoy.min)}°</dd></div>
-      </dl>
+      <div className="cuando">
+        <p role="status">{v.cuando}</p>
+        {!v.ahora && <button onClick={volver}>Volver a ahora</button>}
+      </div>
+      {/* La clave hace que los números entren de nuevo al cambiar de hora. */}
+      <div className="lectura" key={v.cuando}>
+        <p className="grados">{redondear(v.temp)}<span>°</span></p>
+        <div className="estado"><p>{describir(v.codigo)}</p><Minis prendas={claveDe(v.sensacion, v.conjunto)} /></div>
+        <dl>
+          <div><dt>Sensación</dt><dd>{redondear(v.sensacion)}°</dd></div>
+          <div><dt>Máxima</dt><dd>{redondear(v.max)}°</dd></div>
+          <div><dt>Mínima</dt><dd>{redondear(v.min)}°</dd></div>
+        </dl>
+      </div>
     </header>
   )
 }
 
-function QuePonerme({ c }: { c: Conjunto }) {
-  return (
-    <Vidrio entra className="tarjeta ropa" aria-labelledby="t-ropa">
-      <div className="titulo"><h2 id="t-ropa">Qué ponerme hoy</h2><Capas n={c.capas} /></div>
-      <Recomendacion c={c} />
-    </Vidrio>
-  )
-}
-
-function Horas({ p, abrir }: { p: Pronostico; abrir: (hora: string) => void }) {
+function Horas({ v, elegir }: { v: Vista; elegir: (h: Hora, i: number) => void }) {
   return (
     <Vidrio entra className="tarjeta" id="horas" aria-labelledby="t-horas">
-      <div className="titulo"><h2 id="t-horas">Próximas horas</h2></div>
-      <TiraHoras horas={horasDesdeAhora(p)} ahora abrir={abrir} />
-      <p className="nota">Toca una hora para ver sus detalles y qué ponerte.</p>
+      <div className="titulo"><h2 id="t-horas">{v.tira.titulo}</h2></div>
+      <TiraHoras key={v.tira.titulo} horas={v.tira.horas} ahora={v.tira.ahora} elegida={v.elegida} elegir={elegir} />
     </Vidrio>
   )
 }
 
-function Semana({ p, c, abrir }: { p: Pronostico; c: Conjunto; abrir: (fecha: string) => void }) {
+function QuePonerme({ v }: { v: Vista }) {
+  return (
+    <Vidrio entra className="tarjeta ropa" id="ropa" aria-labelledby="t-ropa">
+      <div className="titulo"><h2 id="t-ropa">{v.tituloRopa}</h2><Capas n={v.conjunto.capas} /></div>
+      <Recomendacion c={v.conjunto} />
+    </Vidrio>
+  )
+}
+
+function Detalles({ v }: { v: Vista }) {
+  return (
+    <Vidrio entra className="tarjeta" aria-labelledby="t-datos">
+      <div className="titulo"><h2 id="t-datos">{v.tituloDatos}</h2></div>
+      <Datos horas={v.datos} sol={v.sol} />
+      <p className="nota">La sensación térmica ya toma en cuenta el viento y la humedad.</p>
+    </Vidrio>
+  )
+}
+
+function Semana({ p, fecha, elegir }: { p: Pronostico; fecha?: string; elegir: (fecha: string, i: number) => void }) {
+  const hoy = vestir(p)
   return (
     <Vidrio entra className="tarjeta" id="semana" aria-labelledby="t-semana">
       <div className="titulo"><h2 id="t-semana">7 días</h2></div>
       <ol className="semana">
         {p.dias.map((d, i) => {
           // Hoy coincide siempre con la tarjeta principal.
-          const clave = NIVELES[nivelDe(i ? d.sensacion : p.actual.sensacion)]!.clave
-          const paraguas = (i ? vestirDia(d) : c).prendas.includes('paraguas')
-          const prendas = paraguas ? [...clave, 'paraguas' as const] : clave
+          const prendas = i ? claveDe(d.sensacion, vestirDia(d)) : claveDe(p.actual.sensacion, hoy)
           return (
             <li key={d.fecha}>
-              <button onClick={() => abrir(d.fecha)}>
+              <button aria-pressed={d.fecha === fecha} onClick={() => elegir(d.fecha, i)}>
                 <strong>{nombreDia(d.fecha, i)}</strong>
                 <span className="cielo-dia">
                   <IconoClima codigo={d.codigo} />
                   <small>{d.lluvia >= 10 ? <><span className="oculto">Lluvia </span>{redondear(d.lluvia)} %</> : ''}</small>
                 </span>
-                <span className="minis" role="img" aria-label={`Ropa: ${prendas.map((x) => PRENDAS[x].nombre.toLowerCase()).join(', ')}`}>
-                  {prendas.map((x) => <Prenda key={x} id={x} />)}
-                </span>
+                <Minis prendas={prendas} />
                 <span className="rango">
                   <b><span className="oculto">Máxima </span>{redondear(i ? d.max : p.hoy.max)}°</b>
                   <span><span className="oculto">Mínima </span>{redondear(i ? d.min : p.hoy.min)}°</span>
@@ -263,18 +287,18 @@ function Semana({ p, c, abrir }: { p: Pronostico; c: Conjunto; abrir: (fecha: st
           )
         })}
       </ol>
-      <p className="nota">Toca un día para ver sus detalles. La ropa sale de la sensación promedio entre 8 am y 8 pm.</p>
+      <p className="nota">Toca un día para verlo arriba. La ropa sale de la sensación promedio entre 8 am y 8 pm.</p>
     </Vidrio>
   )
 }
 
 const SECCIONES = [
-  { id: 'hoy', nombre: 'Hoy', icono: 'gancho' },
-  { id: 'horas', nombre: 'Horas', icono: 'reloj' },
+  { id: 'hoy', nombre: 'Ahora', icono: 'reloj' },
+  { id: 'ropa', nombre: 'Ropa', icono: 'gancho' },
   { id: 'semana', nombre: '7 días', icono: 'semana' },
 ] as const
 
-function Barra({ listo, buscar }: { listo: boolean; buscar: () => void }) {
+function Barra({ listo, ahora, buscar }: { listo: boolean; ahora: () => void; buscar: () => void }) {
   const [activa, setActiva] = useState(0)
   const fijada = useRef(0)
 
@@ -296,9 +320,10 @@ function Barra({ listo, buscar }: { listo: boolean; buscar: () => void }) {
   const ir = (i: number) => {
     fijada.current = Date.now() + 900
     setActiva(i)
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-    if (i === 0) scrollTo({ top: 0, behavior })
-    else document.getElementById(SECCIONES[i]!.id)?.scrollIntoView({ behavior, block: 'start' })
+    if (i === 0) {
+      ahora()
+      subir()
+    } else document.getElementById(SECCIONES[i]!.id)?.scrollIntoView({ behavior: desplazamiento(), block: 'start' })
   }
 
   return (

@@ -109,7 +109,7 @@ describe('pronóstico', () => {
   })
 
   it('momento del día', () => {
-    const m = (h: string) => luz(en(crudo(), h)).momento
+    const m = (h: string) => luz(`2026-01-10T${h}`, en(crudo()).dias[0]!, true).momento
     expect([m('03:00'), m('07:10'), m('12:00'), m('17:40'), m('19:00')]).toEqual(['noche', 'amanecer', 'dia', 'atardecer', 'noche'])
   })
 })

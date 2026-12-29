@@ -70,6 +70,12 @@ export function nivelDe(sensacion: number): number {
   return NIVELES.findIndex((n) => s >= n.desde)
 }
 
+/** Las pocas prendas que resumen un conjunto, para verlo de un vistazo. */
+export const claveDe = (sensacion: number, c: Conjunto): PrendaId[] => {
+  const { clave } = NIVELES[nivelDe(sensacion)]!
+  return c.prendas.includes('paraguas') ? [...clave, 'paraguas'] : clave
+}
+
 export type AvisoId = 'paraguas' | 'capa' | 'sol' | 'lentes' | 'agua' | 'viento' | 'botas' | 'tela'
 export interface Aviso { id: AvisoId; titulo: string; detalle: string }
 
@@ -147,6 +153,6 @@ export function vestir(p: Pronostico): Conjunto {
   return elegir({ sensacion: p.actual.sensacion, horas })
 }
 
-export const vestirHora = (h: Hora, futuro = true): Conjunto => elegir({ sensacion: h.sensacion, horas: [h], futuro })
+export const vestirHora = (h: Hora): Conjunto => elegir({ sensacion: h.sensacion, horas: [h], futuro: true })
 
 export const vestirDia = (d: Dia): Conjunto => elegir({ sensacion: d.sensacion, horas: d.horas, futuro: true })

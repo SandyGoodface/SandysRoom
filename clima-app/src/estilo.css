@@ -35,7 +35,7 @@ a { color: inherit; }
 
 /* ── Cielo ── */
 .cielo { position: fixed; inset: 0; height: 100lvh; z-index: -1; pointer-events: none; }
-.cielo canvas { width: 100%; height: 100%; display: block; animation: aparecer 1.2s ease both; }
+.cielo canvas { width: 100%; height: 100%; display: block; animation: aparecer 0.8s ease both; }
 /* Sombra suave detrás del texto principal, por si pasa una nube clara. */
 .cielo::after { content: ''; position: absolute; inset: 0 0 auto; height: 62%; background: radial-gradient(ellipse 95% 57% at 12% 42%, rgba(8, 20, 48, 0.4), transparent); }
 /* Difumina lo que pasa por debajo de la hora y el notch. */
@@ -103,18 +103,19 @@ h2 { font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01
 footer { text-align: center; font-size: 13px; color: var(--suave); padding: 22px 0 0; text-shadow: 0 1px 6px rgba(0, 10, 40, 0.5); }
 footer a { display: inline-block; padding: 12px 4px; }
 
-.ahora { padding: 6px 8px 26px; text-shadow: 0 1px 14px rgba(4, 16, 48, 0.42), 0 0 3px rgba(4, 16, 48, 0.25); animation: subir 0.9s var(--resorte) backwards; }
+.ahora { padding: 6px 8px 12px; text-shadow: 0 1px 14px rgba(4, 16, 48, 0.42), 0 0 3px rgba(4, 16, 48, 0.25); animation: subir 0.9s var(--resorte) backwards; }
 @keyframes subir { from { transform: translateY(26px); opacity: 0; } }
 .ahora h1 { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
 .grados {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
-  font-size: clamp(132px, 42vw, 196px); line-height: 0.98; font-weight: 100; letter-spacing: -0.055em; margin: 6px 0 4px -6px;
+  font-size: clamp(132px, 42vw, 196px); line-height: 0.98; font-weight: 100; letter-spacing: -0.055em; margin: -4px 0 2px -6px;
   font-variant-numeric: lining-nums;
 }
 .grados span { font-size: 0.62em; vertical-align: 0.36em; line-height: 0; margin-left: 0.06em; }
 .tenue { opacity: 0.45; }
-.estado { font-size: 23px; font-weight: 500; letter-spacing: -0.01em; }
-.ahora dl { display: flex; gap: 26px; margin-top: 14px; }
+.ahora .estado .minis .prenda-svg { width: 50px; height: 50px; filter: drop-shadow(0 4px 6px rgba(4, 12, 40, 0.35)); }
+.estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; line-height: 1.2; font-size: 23px; font-weight: 500; letter-spacing: -0.01em; }
+.ahora dl { display: flex; gap: 26px; margin-top: 6px; }
 .ahora dt { font-size: 14px; font-weight: 500; }
 .ahora dd { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.2; }
 
@@ -150,7 +151,7 @@ h3 { font-size: 15px; font-weight: 700; padding-top: 16px; border-top: 1px solid
 .horas button:focus-visible { outline-offset: -3px; }
 .horas li { flex: none; }
 .horas button { width: 60px; padding: 12px 0 10px; border-radius: 24px; display: grid; justify-items: center; gap: 7px; font-size: 15px; font-weight: 500; }
-.horas .actual { background: rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.horas button[aria-pressed='true'] { background: rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 .horas strong { font-size: 21px; line-height: 1.2; font-weight: 600; padding-left: 0.25em; }
 small { font-size: 13px; font-weight: 600; line-height: 16px; min-height: 16px; color: #c4ecff; white-space: nowrap; }
 
@@ -242,42 +243,24 @@ small { font-size: 13px; font-weight: 600; line-height: 16px; min-height: 16px; 
 .quitar { width: 48px; display: grid; place-items: center; }
 .quitar .icono { width: 18px; }
 
-/* ── Detalle de una hora o un día ── */
+/* ── Selección y detalles ── */
 .horas button, .semana button { transition: scale 0.6s var(--resorte); }
 .horas button:active, .semana button:active { scale: 0.94; transition-duration: 0.12s; }
 .semana button:active { scale: 0.975; }
 .tarjeta:has(button:active) { scale: 1; }
 .sin-lluvia { opacity: 0.75; font-weight: 500; }
 html:has(dialog[open]) { overflow: hidden; }
-.detalle { margin: auto auto calc(max(var(--abajo), 10px)); background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 40%), rgba(20, 38, 76, 0.58); }
-.detalle::backdrop { background: rgba(4, 12, 34, 0.22); }
-.detalle[open] { animation-name: hoja-abajo; }
-@keyframes hoja-abajo { from { transform: translateY(90px) scale(0.94); } }
-.detalle .hoja-interior { max-height: calc(100dvh - var(--arriba) - var(--abajo) - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 24px; }
-.detalle-cabeza {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -20px; padding: 16px 16px 10px 20px;
-  background: rgba(30, 48, 86, 0.86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-}
-.detalle-cabeza > div { flex: 1; min-width: 0; }
-.detalle-cabeza h2 { font-size: 24px; outline: none; }
-.detalle-cabeza p { font-size: 15px; color: var(--suave); }
-.detalle .redondo { width: 44px; height: 44px; flex: none; }
-.resumen { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
-.resumen .icono-clima { width: 60px; height: 60px; }
-.resumen strong { font-size: 46px; line-height: 1; font-weight: 300; letter-spacing: -0.03em; }
-.resumen strong small { font-size: 0.55em; line-height: 1; color: var(--suave); font-weight: 400; margin-left: 0.2em; }
-.resumen p { line-height: 1.3; }
-.resumen p span { display: block; color: var(--suave); font-size: 15px; }
-.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 22px; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 6px; }
 .datos > div { padding: 13px 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24); }
 .datos dt { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--suave); }
 .datos dt .icono { width: 19px; height: 19px; }
 .datos dd { margin: 3px 0 0; font-size: 23px; line-height: 1.25; font-weight: 600; }
 .datos dd span { display: block; font-size: 14px; font-weight: 400; color: var(--suave); }
-.bloque { font-size: 19px; border: 0; padding: 0; }
-.detalle .titulo { margin-bottom: 8px; }
-.detalle .frase { font-size: 19px; }
-.detalle .horas { margin-bottom: 20px; }
+.horas button { transition: scale 0.6s var(--resorte), background-color 0.25s; }
+.semana button[aria-pressed='true'] { background: rgba(255, 255, 255, 0.15); border-radius: 20px; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.15); clip-path: inset(0 -6px round 20px); }
+.cuando { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 18px; font-weight: 500; }
+.cuando button { flex: none; min-height: 38px; padding: 0 15px; border-radius: 19px; font-size: 15px; font-weight: 600; background: rgba(14, 30, 62, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+.lectura { animation: subir 0.7s var(--resorte) backwards; }
 
 /* ── Accesibilidad ── */
 @media (prefers-reduced-motion: reduce) {

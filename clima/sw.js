@@ -1,7 +1,7 @@
 // Solo guarda la app; el último pronóstico lo guarda la propia app.
 const PREFIJO = 'clima-'
-const CACHE = PREFIJO + '34f1eadac4'
-const ARCHIVOS = ["./","manifest.webmanifest","icono-180.png","icono-192.png","assets/index-NzcGy68T.js","assets/index-CiT1ttv1.css"]
+const CACHE = PREFIJO + 'cc4cd64d65'
+const ARCHIVOS = ["./","manifest.webmanifest","icono-180.png","icono-192.png","assets/index-DaZksNkv.js","assets/index-DMWSXdw0.css"]
 
 addEventListener('install', (e) =>
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => skipWaiting())),

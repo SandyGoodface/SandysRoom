@@ -13,6 +13,7 @@ npm run build   # compila en ../clima, que es lo que se publica
 
 - `src/ropa.ts`: reglas de ropa según la sensación térmica y lista "No olvides".
 - `src/clima.ts`: consulta e interpretación del pronóstico.
+- `src/vista.ts`: qué muestra la pantalla según la hora o el día elegido.
 - `src/Cielo.tsx`: fondo animado (canvas).
 - `src/Prenda.tsx`, `src/Iconos.tsx`: ilustraciones e íconos SVG propios.
 - `src/Vidrio.tsx`, `src/estilo.css`: vidrio y animaciones.
