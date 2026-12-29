@@ -164,22 +164,31 @@ nav .ic{width:27px;height:27px;display:block;margin:auto;color:inherit;opacity:.
 #intro{position:fixed;inset:0;z-index:99;display:grid;place-items:center;animation:introfin 0s 4s forwards}@keyframes introfin{to{visibility:hidden}}
 #intro .fondo{position:absolute;inset:0;background:radial-gradient(46vmax 38vmax at 50% 50%,#5c1f2b,#5c1f2b00),var(--top)}
 #intro svg{position:relative;width:min(56vw,250px);overflow:visible;will-change:transform}
-#intro .trazo{fill:none;stroke:#e6c27a;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:traza .62s cubic-bezier(.45,.05,.25,1) forwards}
+/* los lentes del título esperan a que lleguen los de la entrada */
+#intro~* .orn>:not(:first-child){visibility:hidden}
+#intro .lentes{stroke:#e6c27a;stroke-width:2.1}
+#intro .trazo{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:traza .62s cubic-bezier(.45,.05,.25,1) forwards}
 #intro .d2{animation-delay:.12s}#intro .d3{animation-duration:.3s;animation-delay:.52s}#intro .d3,#intro .d3b{opacity:0;animation-name:traza,asoma}#intro .d3b{animation-duration:.25s;animation-delay:.6s}
 @keyframes traza{to{stroke-dashoffset:0}}@keyframes asoma{to{opacity:1}}
 #intro .rayo{fill:#f0cf8a;opacity:0;transform-origin:50px 32px;animation:cae .42s .78s cubic-bezier(.2,1.5,.4,1) forwards}@keyframes cae{0%{opacity:0;transform:translateY(-26px) scale(.7)}45%{opacity:1}100%{opacity:1;transform:none}}
 #intro .luz{fill:#ffe3a3;opacity:0;animation:luz .55s .95s ease-out}@keyframes luz{0%{opacity:0}25%{opacity:.3}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}
 </style>
-<div id="intro" aria-hidden="true"><div class="fondo"></div><svg viewBox="0 0 100 100"><circle class="luz" cx="32" cy="58" r="14"/><circle class="luz" cx="68" cy="58" r="14"/><circle class="trazo" pathLength="1" cx="32" cy="58" r="14" transform="rotate(180 32 58)"/><circle class="trazo d2" pathLength="1" cx="68" cy="58" r="14" transform="rotate(180 68 58)"/><path class="trazo d3" pathLength="1" d="M46 56q4-4 8 0"/><path class="trazo d3b" pathLength="1" d="M18 55l-5-4"/><path class="trazo d3b" pathLength="1" d="M82 55l5-4"/><path class="rayo" d="M53 18 42 34h7l-3 11 12-16h-7z"/></svg></div>
+<div id="intro" aria-hidden="true"><div class="fondo"></div><svg viewBox="0 0 100 100"><g class="lentes" transform="translate(50 58) scale(1.63636) translate(-130 -12)"><circle class="luz" cx="119" cy="12" r="9"/><circle class="luz" cx="141" cy="12" r="9"/><circle class="trazo" pathLength="1" cx="119" cy="12" r="9" transform="rotate(180 119 12)"/><circle class="trazo d2" pathLength="1" cx="141" cy="12" r="9" transform="rotate(180 141 12)"/><path class="trazo d3" pathLength="1" d="M127.500 9q2.500-3 5 0"/><path class="trazo d3b" pathLength="1" d="M110 11l-5-3"/><path class="trazo d3b" pathLength="1" d="M150 11l5-3"/></g><path class="rayo" d="M53 18 42 34h7l-3 11 12-16h-7z"/></svg></div>
 <script>
-// Entrada: el logo se dibuja y vuela hasta los lentes del título. Un toque la salta.
+// Entrada: el logo se dibuja y aterriza en los lentes del título. Un toque la salta.
 (()=>{const box=document.getElementById('intro');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return box.remove();
-let done=false;const out=()=>{if(done)return;done=true;const svg=box.querySelector('svg'),orn=document.querySelector('.orn');let to='scale(.9)';
-  if(orn){const a=svg.getBoundingClientRect(),b=orn.getBoundingClientRect(),k=(b.width*22/260)/(a.width*36/100);to=`translate(${b.x+b.width/2-(a.x+a.width/2)}px,${b.y+b.height/2-(a.y+a.height*.58)}px) scale(${k})`;svg.style.transformOrigin='50% 58%'}
-  const o={fill:'forwards',easing:'cubic-bezier(.5,0,.15,1)'};svg.animate([{transform:'none',opacity:1},{opacity:1,offset:.8},{transform:to,opacity:0}],{duration:560,...o});
-  box.querySelector('.rayo').animate([{opacity:1},{opacity:0}],{duration:260,...o});box.style.pointerEvents='none';
-  box.querySelector('.fondo').animate([{opacity:1},{opacity:0}],{duration:440,delay:110,fill:'both',easing:'ease-in-out'});setTimeout(()=>box.remove(),620)};
+const g=box.querySelector('svg'),p=g.getBoundingClientRect();g.style.left=Math.round(p.x)-p.x+'px';g.style.top=Math.round(p.y)-p.y+'px'; // a píxel entero, para que aterrice exacto
+let done=false;const out=()=>{if(done)return;done=true;box.style.pointerEvents='none';
+  for(const a of box.getAnimations({subtree:true}))if(a.animationName!='introfin')a.finish();
+  const svg=box.querySelector('svg'),orn=document.querySelector('.orn'),a=svg.getBoundingClientRect(),b=orn.getBoundingClientRect(),k=(b.width*22/260)/(a.width*36/100),c=getComputedStyle(orn);
+  svg.style.transformOrigin='50% 58%';const o={duration:780,easing:'cubic-bezier(.55,0,.12,1)',fill:'forwards'};
+  // mismo dibujo, tamaño, grosor y color que los del título: al llegar se cambian sin que se note
+  const fly=svg.animate([{transform:'none'},{transform:`translate(${b.x+b.width/2-(a.x+a.width/2)}px,${b.y+b.height/2-(a.y+a.height*.58)}px) scale(${k})`}],o);
+  box.querySelector('.lentes').animate([{stroke:'#e6c27a',strokeWidth:2.1},{stroke:c.stroke,strokeWidth:c.strokeWidth}],o);
+  box.querySelector('.rayo').animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});
+  box.querySelector('.fondo').animate([{opacity:1},{opacity:0}],{duration:520,delay:120,fill:'both',easing:'ease-in-out'});
+  fly.onfinish=()=>box.remove();setTimeout(()=>box.remove(),1100)};
 box.onclick=out;setTimeout(out,1420)})();
 </script>
 
