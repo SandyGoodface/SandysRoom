@@ -4,12 +4,12 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2a1216"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sandy's Room">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--ink:#2b1d19;--soft:#6b574d;--hot:#7a1f2e;--line:#8a6a502e;--glass:#ffffff80;--edge:inset 0 1px 1px #fff,inset 0 0 0 1px #ffffff80,inset 0 -1px 2px #ffffff99}
 *{box-sizing:border-box;min-width:0}
-html{background:#f5eee3}
+html{overflow-x:clip;background:#f5eee3}
 body{margin:0;color-scheme:light;color:var(--ink);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding:max(18px,2vh) max(18px,4vw) 130px}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 50vmax at 0 0,#ead2c6,#ead2c600),radial-gradient(60vmax 60vmax at 100% 18%,#efe0c2,#efe0c200),radial-gradient(70vmax 50vmax at 15% 100%,#e6d5c0,#e6d5c000),radial-gradient(50vmax 50vmax at 100% 100%,#e3c5bd,#e3c5bd00)}
 [hidden]{display:none!important}
@@ -69,7 +69,7 @@ nav{position:fixed;z-index:4;left:50%;bottom:18px;translate:-50% 0;width:min(380
 nav a{display:grid;justify-items:center;gap:1px;padding:7px 4px 8px;border-radius:30px;text-decoration:none;color:var(--ink);font-size:13px;font-weight:500}
 nav a span{font-size:23px;line-height:1.15}nav a{transition:color .3s,transform .28s cubic-bezier(.3,1.4,.5,1)}#tabs button{transition:color .3s,transform .28s cubic-bezier(.3,1.4,.5,1)}nav [aria-current]{color:var(--hot);font-weight:600}
 #pop{width:min(480px,calc(100% - 20px));max-height:calc(100% - 40px);border:0;padding:22px;color:var(--ink);overflow-y:auto;border-radius:36px;background:linear-gradient(170deg,#fffcf7e0,#f7ecddcc)}
-#pop::backdrop{background:#2a181259}html:has(#pop[open]){overflow:hidden}
+#pop::backdrop{background:#2a181259}html:has(#pop[open]){overflow-y:hidden}
 #pop[open]{animation:up .32s cubic-bezier(.2,.9,.3,1)}@keyframes up{from{opacity:0;translate:0 40px}}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px}.head h2{font-size:26px;outline:none;flex:1}
 #pclose{width:48px;padding:0;font-size:17px;flex:none}#edit{padding:8px 16px;flex:none}
