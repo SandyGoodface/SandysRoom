@@ -134,6 +134,8 @@ html.dark #room{filter:brightness(.86)}
 @media(prefers-reduced-transparency:reduce){html.dark .glass,html.dark :is(#pop,#plan){background:#2c201c!important}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
 
+/* sin barra de desplazamiento en el celular */
+@media(pointer:coarse){html,body,dialog{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none;width:0;height:0}}
 /* tiempo disponible y zonas que esperan */
 #wait{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:2px 8px 6px;padding:9px 6px;border-radius:0;border-top:1px solid var(--line);text-align:left;line-height:1.25;font-weight:600;font-size:15px}#wait[hidden]{display:none}#wait span{flex:1}#wait small{display:block;font-weight:400}#wait::after{content:"›";font-size:22px;color:var(--soft)}
 #wait,html.dark #wait{background:none;box-shadow:none}
